@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # To upgrade Quartz, bump this tag (releases: https://github.com/jackyzha0/quartz/releases).
-QUARTZ_TAG=v5.1.0
+QUARTZ_TAG=v5.5.0
 
 root=$(cd "$(dirname "$0")" && pwd)
 dir="$root/.quartz-checkout"
