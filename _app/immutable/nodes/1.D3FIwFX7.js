@@ -1,0 +1,1 @@
+import{E as e,F as t,H as l,J as r,N as i,P as a,S as o,Y as s,w as c}from"../chunks/CT2CDMSG.js";import{n}from"../chunks/Cwxy--Jg.js";var u=e(`<h1> </h1> <p> </p>`,1);function d(e,d){s(d,!0);var f=u(),p=i(f),m=a(p,!0),h=t(p,2),g=a(h,!0);l(()=>{o(m,n.status),o(g,n.error?.message)}),c(e,f),r()}export{d as component};
