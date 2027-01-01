@@ -202,6 +202,7 @@ plugins:
     enabled: true
     options:
       links:
+        Johannes Döllinger: https://realjohndoe.github.io/
         GitHub: https://github.com/realJohnDoe/kenpo-notes
         Impressum: https://realjohndoe.github.io/kenpo-notes/impressum
     layout:
