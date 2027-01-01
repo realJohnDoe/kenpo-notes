@@ -4,5 +4,5 @@
 
 ## Defense Against 🤺
 
-[[Straight Punch ↕️👊💥]], we stand against the wall ([[3-punches|Web of Knowledge: Punches 👊]], [[16]])
+[[Their Right ⬅️]] [[Straight Punch ↕️👊💥]], we stand against the wall ([[3-punches|Web of Knowledge: Punches 👊]], [[16]])
 ## Steps 👣

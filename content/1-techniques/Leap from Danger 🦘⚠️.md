@@ -6,3 +6,9 @@
 
 Push from behind ([[2-pushes|Web of Knowledge: Pushes ✋]], [[9]])
 ## Steps 👣
+
+1. Roll forward over [[Right ➡️]] shoulder
+2. Stand up in [[Left ⬅️]] [[Neutral Bow 0️⃣🧍‍♂️]] facing [[600 ⬇️]]
+3. [[Right ➡️]] [[Roundhouse Kick 🔄🦶💥]]
+4. Spinning [[Left ⬅️]] [[Back Kick 🔽🦶💥]]
+5. [[Cover Left before Right 🦶🔃]] towards [[130 ↗️]]
