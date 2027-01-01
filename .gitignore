@@ -2,12 +2,11 @@
 .gitignore
 node_modules
 public
-prof
-tsconfig.tsbuildinfo
 .obsidian
-.quartz-cache
+/.quartz-checkout*
 .replit
 replit.nix
 dist
 .svelte-kit
 build
+flashcard-history.html

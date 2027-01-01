@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /animations
+    schedule:
+      interval: weekly
+    # Wait 24 h after a release before proposing it.
+    cooldown:
+      default-days: 1
+    # Majors come in small sets that can be reviewed together: the build
+    # toolchain, the formatter, and every other major in a PR of its own.
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+      npm-major-svelte:
+        update-types: [major]
+        patterns:
+          - "@sveltejs/*"
+          - svelte
+          - svelte-check
+          - vite
+          - vitest
+      npm-major-lint:
+        update-types: [major]
+        patterns:
+          - prettier
+          - "prettier-plugin-*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+      actions-major:
+        update-types: [major]

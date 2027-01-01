@@ -4,51 +4,44 @@ on:
   pull_request:
     branches:
       - main
+    # labeled/unlabeled/closed drive PR previews (see the `pages` job below)
+    types: [opened, reopened, synchronize, labeled, unlabeled, closed]
   push:
     branches:
       - main
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
+env:
+  # Where the build is served. PR builds always use their preview path, so
+  # every PR checks that the site works away from /kenpo-notes, whether or
+  # not it is deployed.
+  BASE_PATH: ${{ github.event_name == 'pull_request' && format('/kenpo-notes/pr-preview/pr-{0}', github.event.number) || '/kenpo-notes' }}
 
 jobs:
   quartz-build:
+    # Skip PR events that change nothing to build: closing, and labels other
+    # than `preview`.
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.action != 'unlabeled' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: node-quartz-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            node-quartz-
-
-      - run: npm ci
-
-      - name: Test
-        run: npm test
-
+      # Checks out Quartz at the tag pinned in quartz.sh and builds content/ into public/
       - name: Build Quartz
-        run: npx quartz build
+        run: ./quartz.sh
 
       - name: Sanitize filenames for artifact upload
         run: |
@@ -73,26 +66,32 @@ jobs:
           done
 
       - name: Upload Quartz artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quartz-build
           path: ./public
           if-no-files-found: error
 
   animations-build:
+    # Skip PR events that change nothing to build: closing, and labels other
+    # than `preview`.
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.action != 'unlabeled' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Cache animations dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: animations/node_modules
           key: node-animations-${{ hashFiles('animations/package-lock.json') }}
@@ -104,111 +103,122 @@ jobs:
           cd animations
           npm ci
 
+      - name: Type-check animations
+        run: |
+          cd animations
+          npm run check
+
+      - name: Format-check animations
+        run: |
+          cd animations
+          npm run lint
+
+      - name: Unit-test animations
+        run: |
+          cd animations
+          npm test
+
       - name: Build animations
         run: |
           cd animations
           npm run build
 
       - name: Upload animations artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: animations-build
           path: ./animations/build
           if-no-files-found: error
 
-  deploy:
-    if: github.ref == 'refs/heads/main'
+  # Combines both builds into the site that GitHub Pages serves.
+  site:
     needs: [quartz-build, animations-build]
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Download Quartz artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: quartz-build
           path: ./public
 
       - name: Download animations artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: animations-build
           path: ./animations-build
 
+      # Copies the animations into the Quartz output without replacing
+      # Quartz's home page. .nojekyll stops Pages running Jekyll, which would
+      # drop SvelteKit's _app/ directory.
       - name: Combine builds
         run: |
-          # Verify artifacts exist
-          ls -la ./public/
-          ls -la ./animations-build/ || echo "No animations build found"
+          cp -r animations-build/. public/
+          touch public/.nojekyll
 
-          # Copy animations build to the appropriate path in the main build
-          # We need to be selective to avoid overwriting the Quartz root page
-          if [ -d "./animations-build" ] && [ "$(ls -A ./animations-build)" ]; then
-            echo "Merging animations build into main build..."
-            
-            # Create animations directory in public if it doesn't exist
-            mkdir -p ./public/animation
-            
-            # Copy animation-specific files, avoiding root index.html collision
-            # Copy all files except the root index.html to preserve Quartz root page
-            find ./animations-build -type f | while read -r file; do
-              relative_path=${file#./animations-build/}
-              
-              # Skip root index.html to let Quartz root page take precedence
-              if [ "$relative_path" = "index.html" ]; then
-                echo "Skipping root index.html from animations to preserve Quartz root page"
-                continue
-              fi
-              
-              # Copy other files to maintain animations functionality
-              target_dir="./public/$(dirname "$relative_path")"
-              mkdir -p "$target_dir"
-              cp "$file" "./public/$relative_path"
-              echo "Copied: $relative_path"
-            done
-            
-            echo "Merged successfully - Quartz root page preserved"
-          else
-            echo "No animations build to merge"
-          fi
-
-          # Show final structure
-          echo "Final build structure:"
-          find ./public -type f | head -20
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload combined artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v7
         with:
+          name: site
+          path: ./public
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # Opens the combined site in a browser under the base path it is built for
+  # (/kenpo-notes, or the PR's preview path), which no unit test can do.
+  # Pinned: Playwright cannot install Chromium deps on ubuntu-latest (26.04).
+  e2e:
+    needs: site
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Cache animations dependencies
+        uses: actions/cache@v6
+        with:
+          path: animations/node_modules
+          key: node-animations-${{ hashFiles('animations/package-lock.json') }}
+          restore-keys: |
+            node-animations-
+
+      - name: Install animations dependencies
+        run: |
+          cd animations
+          npm ci
+
+      - name: Install Chromium
+        run: |
+          cd animations
+          npx playwright-core install --with-deps chromium
+
+      - name: Download site artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: site
           path: ./public
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Browser-test the site
+        run: |
+          cd animations
+          SITE_DIR=../public npm run test:e2e
 
-  publish-tag:
-    if: ${{ github.repository == 'jackyzha0/quartz' && github.ref == 'refs/heads/v4' }}
-    runs-on: ubuntu-latest
+  # Deploys the site artifact via the shared workshop workflow: production on
+  # main, a preview under pr-preview/pr-<n>/ for same-repo PRs labelled
+  # `preview`, and its removal when the PR closes or loses the label. The
+  # build jobs are skipped on those last two events, hence `skipped`.
+  pages:
+    needs: [site, e2e]
+    if: >-
+      ${{ !cancelled() &&
+      contains(fromJSON('["success", "skipped"]'), needs.site.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.e2e.result) }}
+    uses: realJohnDoe/joes-workshop/.github/workflows/pages.yml@main
+    with:
+      artifact: site
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Setup Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Get package version
-        run: node -p -e '`PACKAGE_VERSION=${require("./package.json").version}`' >> $GITHUB_ENV
-      - name: Create release tag
-        uses: pkgdeps/git-tag-action@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          github_repo: ${{ github.repository }}
-          version: ${{ env.PACKAGE_VERSION }}
-          git_commit_sha: ${{ github.sha }}
-          git_tag_prefix: "v"
+      pull-requests: write
