@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#ab4e00"/>
+  <g transform="translate(0 -5.5)">
+  <g fill="#fff4dc">
+    <!-- waist: one even stroke each side, dry-brush tips -->
+    <path d="M4.6 19.4C11 20.6 18 21 26 20.4V30.4C19 31.2 11.6 30.9 4.4 29.6L7.6 27.9L3.8 27V22.8L6.8 22.2Z"/>
+    <path d="M59.6 18.8C53 20.4 46 21 38 20.4V30.4C45 31.2 52.6 30.6 59.8 28.9L56.8 27.6L60.4 26.2V22L57.4 21.4Z"/>
+    <!-- tails -->
+    <path d="M26 33C23 40.5 18.6 46.6 12 52.6L14.2 53.2L14 55.4L17 55.4L19.4 58.4C26.2 52.4 31.6 44.6 35 36Z"/>
+    <path d="M29 36C32.4 44.6 37.8 52.4 44.6 58.4L47 55.4L50 55.4L49.8 53.2L52 52.6C45.4 46.6 41 40.5 38 33Z" stroke="#ab4e00" stroke-width="2.2"/>
+    <!-- knot -->
+    <path d="M23.6 18.6C29 17 35.6 17 40.6 18.2C41.6 24 41.2 30 39.6 35.6C34.4 37.4 29.4 37.4 24.6 35.8C23 30 22.6 24.4 23.6 18.6Z" stroke="#ab4e00" stroke-width="2.4" stroke-linejoin="round"/>
+  </g>
+  <g fill="none" stroke="#ab4e00">
+    <path d="M24.4 32.6C30 30.4 36 26 40.4 20.8" stroke-width="2.4"/>
+    <!-- rank bars -->
+    <path d="M45.9 46.3L39.7 52.1M49.2 49.4L43 55.2" stroke-width="1.6"/>
+  </g>
+  </g>
+</svg>
