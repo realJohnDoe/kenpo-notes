@@ -14,6 +14,17 @@ on:
 permissions:
   contents: read
 
+# Opening a PR and labelling it `preview` start two runs at once, and their
+# preview deploys cancel each other. Runs of one PR therefore take turns. Other
+# label changes and pushes to main get a group of their own, so they never take
+# the place of a waiting build.
+concurrency:
+  group: >-
+    ci-${{ github.event_name == 'pull_request' &&
+    ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+    github.event.label.name == 'preview') &&
+    github.event.number || github.run_id }}
+
 env:
   # Where the build is served. PR builds always use their preview path, so
   # every PR checks that the site works away from /kenpo-notes, whether or
