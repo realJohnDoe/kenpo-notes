@@ -20,6 +20,8 @@ if [ "$(git -C "$dir" describe --tags 2>/dev/null)" != "$QUARTZ_TAG" ]; then
 fi
 
 cp "$root/quartz.config.yaml" "$root/quartz.ts" "$dir/"
+# The favicon plugin and every page's <link rel="icon"> read this file
+cp "$root/assets/icon.png" "$dir/quartz/static/icon.png"
 if [ -n "${BASE_PATH:-}" ]; then
   sed -i -E "s#^(  baseUrl: [^/]+).*#\1${BASE_PATH}#" "$dir/quartz.config.yaml"
   grep -q "^  baseUrl: [^/]*${BASE_PATH}\$" "$dir/quartz.config.yaml" ||
